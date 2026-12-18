@@ -25,7 +25,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,36px);line-height:1.35;letter-spaci
 <nav id="common"><button type="button"></button><button type="button"></button><button type="button">기타<br>직위</button></nav><div id="explain" class="help" style="margin-top:8px"></div>
 <select hidden id="job"><option>기본</option><option>별도 호칭</option></select>
 <div id="position"><div class="label">입력 방법</div>
-<nav id="method"><button type="button" onclick="method('type')">한글 직접 입력</button><button type="button" onclick="method('list')">목록에서 선택</button></nav>
+<nav id="method"><button type="button" onclick="window.method('type')">한글 직접 입력</button><button type="button" onclick="window.method('list')">목록에서 선택</button></nav>
 <div id="catalogArea" hidden><label for="major">분야 선택</label><select id="major"><option value="">분야를 선택해 주세요</option></select>
 <div id="subgroup" hidden><label for="minor">세부 분류</label><select id="minor"></select></div>
 <div id="titles" hidden><label for="catalog">호칭·직위 선택</label><select id="catalog"></select></div><div class="help">품계와 직위는 집안 기록에 맞을 때만 선택하세요.</div><div id="picked" hidden class="example"><div id="original"></div><button type="button" class="outline wide" id="revise">수정하기</button></div></div>
