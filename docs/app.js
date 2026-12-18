@@ -412,6 +412,10 @@ function finish(){
  if(!manual)sortPeople();showOrder();page(2);draw()
 }
 function tabs(){
+ const info=$('fontInfo')
+ if(info){
+  info.innerHTML=font===0?(ko?'덕온공주옛체 · <a href="https://hanfont.hangeul.go.kr/relaxfont/font/deokon.do">국립한글박물관</a>·윤디자인그룹 (공공누리 제3유형)':'<a href="https://fonts.google.com/specimen/Yuji+Mai">Yuji Mai</a> · 전통 붓글씨체'):font===1?'<a href="https://fonts.google.com/specimen/Noto+Serif+KR">Noto Serif KR</a> · 단정한 명조체':'기기 기본 궁서체 · 미설치 기기에서는 명조체로 표시됩니다.'
+ }
  for(let [id,v] of [['lang',ko],['fonts',font]])Array.from($(id).children).forEach((b,i)=>{
  b.classList.toggle('selected',v===i);b.setAttribute('aria-pressed',v===i)
  b.onclick=()=>{if(id==='fonts'){font=i;draw()}else{ko=i;tabs();examples()}}
