@@ -436,7 +436,7 @@ function paint(ctx,w,h,lines){
  }
  let gap=Math.min(W/(n+.85),H*.134),vert=H*.595/(Math.max(...lines.map(l=>l.length))-3)
  let cap=Math.min(gap*.92,vert*.94,H*.056),size=Math.min(cap,Math.min(gap*.77,vert*.80,H*.045)*scale/100)
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#111';ctx.font=size+'px '+[ko?'pen':'brush','myung','goth'][font]+',myung,serif'
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#111';ctx.font=size+'px '+[ko?'pen':'brush','myung','kung'][font]+',myung,serif'
  lines.forEach((s,j)=>Array.from(s).forEach((ch,i)=>{
  let py=i===s.length-1?.918:i===s.length-2?.855:.137+i*.595/(s.length-3)
  ctx.fillText(ch,w/2+(j-(n-1)/2)*gap,y+H*py)
@@ -450,10 +450,10 @@ function validForOutput(){
 }
 async function draw(){
  if(!validForOutput())return
- tabs();sizes();let v=++version,canvas=$('paper'),ctx=canvas.getContext('2d'),lines=people.map(o=>phrase(o,ko)),face=[ko?'pen':'brush','myung','goth'][font]
+ tabs();sizes();let v=++version,canvas=$('paper'),ctx=canvas.getContext('2d'),lines=people.map(o=>phrase(o,ko)),face=[ko?'pen':'brush','myung','kung'][font]
  canvas.setAttribute('aria-label',lines.join(', '));ok=false;$('msg').textContent='글씨체를 불러오는 중입니다.'
  paint(ctx,canvas.width,canvas.height,lines)
- try{await Promise.all([face,'myung'].map(f=>document.fonts.load('40px '+f)));if(version!==v)return
+ try{await Promise.all([face,'myung'].map(f=>document.fonts.load('40px '+f,lines.join(''))));if(version!==v)return
  let size=paint(ctx,canvas.width,canvas.height,lines);ok=true;$('msg').textContent='글자 크기 약 '+Math.round(size*72/300)+'pt · A4 한 장'}
  catch{$('msg').textContent='글씨체를 불러오지 못했습니다. 다른 글씨체를 선택해 주세요.'}
 }
