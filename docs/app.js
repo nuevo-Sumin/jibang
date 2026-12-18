@@ -148,13 +148,13 @@ function recommend(){
  if(matches.length>6)add(choices,'더 보기','+'+(matches.length-6),()=>{choices.lastChild.remove();for(let a of matches.slice(6))add(choices,format(a),auto(a),()=>{$('clan').value=format(a);$('han').value=auto(a);sync()})})
  $('clanHelp').textContent=$('han').value?($('han').value===auto(k)?'추천 한자 · '+format(k):'직접 입력한 한자'):!k?'한글로 입력하면 한자를 추천합니다.':choices.childElementCount?'위에서 본관과 성씨를 선택하세요.':'등록된 조합이 없습니다. 한글로 작성하거나 한자를 직접 적어 주세요.'
  let r=+$('rel').value
- if(alternatives[t]){
+ if(!people[idx].revising&&alternatives[t]){
  for(let [h,desc] of optionsFor(r,t))add(roles,t+' · '+h,desc,()=>{$('titleH').value=h;sync()})
- }else if(!jobs[t]){
+ }else if(!people[idx].revising&&!jobs[t]){
  let keys=t?Object.keys({...jobs,...alternatives}).filter(a=>allowed(r,a)&&a.includes(t)).slice(0,8):[]
  for(let a of keys)add(roles,a,alternatives[a]?'뜻 선택':jobs[a],()=>{$('titleK').value=a;$('titleH').value=suggestTitle(+$('rel').value,a);sync()})
  }
- $('jobHelp').textContent=titleError({r,tk:t,th:$('titleH').value})||($('titleH').value?'한자 표기 · '+t:alternatives[t]?'위에서 맞는 뜻을 선택하세요.':t?'추천이 없으면 한글로 작성하거나 한자를 직접 적어 주세요.':'한글로 입력하면 한자를 추천합니다.')
+ $('jobHelp').textContent=titleError({r,tk:t,th:$('titleH').value})||(people[idx].revising?'수정한 호칭에 맞게 한자도 확인해 주세요.':$('titleH').value?'한자 표기 · '+t:alternatives[t]?'위에서 맞는 뜻을 선택하세요.':t?'추천이 없으면 한글로 작성하거나 한자를 직접 적어 주세요.':'한글로 입력하면 한자를 추천합니다.')
 }
 function catalogTree(r){
  const tree={}
@@ -195,7 +195,7 @@ function populateCatalog(r,t=''){
  const key=idx+'|'+r
  let m=major.value,d=minor.value
  if(major.dataset.key!==key){
- major.dataset.key=key;m=d=''
+ major.dataset.key=key;[m,d]=people[idx]?.branch||['','']
  major.replaceChildren(new Option('분야 선택',''))
  for(let name of Object.keys(root))major.add(new Option(name,name))
  }
@@ -215,7 +215,28 @@ function populateCatalog(r,t=''){
  for(let name of titles)menu.add(new Option(name+' · '+(suggestTitle(r,name)||'뜻 선택'),name))
  menu.value=titles.includes(t)?t:''
 }
+function resetChoice(mode=''){
+ Object.assign(people[idx],{mode,original:null,revising:false,accepted:'',branch:null})
+ $('major').dataset.key=''
+}
+function method(mode){
+ if(people[idx].mode===mode)return
+ resetChoice(mode)
+ $('titleK').value=$('titleH').value=''
+ sync()
+}
+$('revise').onclick=()=>{
+ const o=people[idx]
+ if(o.revising){
+ $('titleK').value=o.original.tk;$('titleH').value=o.original.th
+ o.accepted=''
+ }
+ o.revising=!o.revising;sync()
+ if(o.revising)$('titleK').focus()
+}
 function changeGroup(e){
+ Object.assign(people[idx],{original:null,revising:false,accepted:'',branch:null})
+
  e.stopPropagation()
  if(e.target.id==='major')$('minor').value=''
  $('titleK').value=$('titleH').value=''
@@ -232,18 +253,32 @@ $('catalog').onchange=e=>{
  $('titleK').value=t
  let old=$('major').value==='옛 관직'
  $('titleH').value=t==='목사'?(old?'牧使':'牧師'):t==='감사'?(old?'監司':'監事'):t==='소장'?($('major').value==='군인·경찰·소방'?'少將':'所長'):suggestTitle(r,t)
+ Object.assign(people[idx],{original:t?{tk:t,th:$('titleH').value}:null,revising:false,accepted:'',branch:[$('major').value,$('minor').value]})
  sync()
 }
 function setTitle(i){
- if(i===2)$('major').dataset.key=''
+ resetChoice(i===2?'choose':'')
  let f=+$('rel').value%2,t=i===1?(f?'여사':'처사'):''
  $('job').selectedIndex=i?1:0;$('titleK').value=t;$('titleH').value=suggestTitle(+$('rel').value,t);sync()
 }
 Array.from($('common').children).forEach((b,i)=>b.onclick=()=>setTitle(i))
 function common(o){
- populateCatalog(o.r,o.tk)
+ let state=people[idx],mode=state.mode,original=state.original
+ $('catalogArea').hidden=mode!=='list'
+ $('typing').hidden=mode!=='type'&&!state.revising
+ $('picked').hidden=!original
+ if(mode==='list'){
+ populateCatalog(o.r,original?.tk||'')
+ if(original){
+ $('original').textContent='목록 선택 · '+original.tk+(original.th?' ('+original.th+')':'')
+ $('revise').textContent=state.revising?'목록 원문으로 되돌리기':'수정하기'
+ }
+ }
+ Array.from($('method').children).forEach((b,i)=>{
+ let on=mode===['type','list'][i];b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)
+ })
  let f=o.r%2,opts=f?['유인','여사']:['학생','처사']
- let sel=!o.job?0:o.tk===opts[1]&&o.th===jobs[o.tk]?1:2
+ let sel=!o.job?0:mode?2:o.tk===opts[1]&&o.th===jobs[o.tk]?1:2
  Array.from($('common').children).forEach((b,i)=>{
  if(i<2)b.innerHTML=opts[i]+'<br>'+jobs[opts[i]]
  b.classList.toggle('selected',sel===i);b.setAttribute('aria-pressed',sel===i)
@@ -254,6 +289,7 @@ function common(o){
 }
 function sync(){
  if(people[idx].r%2!==+$('rel').value%2){
+ resetChoice()
  $('job').selectedIndex=0
  for(let id of ['titleK','titleH','clan','han'])$(id).value=''
  }
@@ -269,13 +305,25 @@ function sync(){
  $('restoreHan').hidden=!auto(k)
  $('restoreHan').textContent='추천 한자로 변경 · '+auto(k)
  $('family').hidden=!f;$('hanpart').hidden=!!ko;common(o);$('jobH').hidden=!!ko;recommend()
- $('joblabel').textContent='한글로 '+(f?'유인':'학생')+' 대신 쓸 호칭'
+
  $('joblabel').htmlFor='titleK'
  $('job').options[0].text='없음 · '+(f?'유인':'학생부군')
- $('phrase').textContent=problem(o)||phrase(o,ko);$('err').textContent='';tabs()
+ $('phrase').textContent=problem(people[idx])||phrase(o,ko);$('err').textContent='';tabs()
 }
 function needsCheck(o){
  return !!(o.r%2&&!ko&&o.k&&o.h&&o.h.normalize('NFKC')!==auto(o.k).normalize('NFKC'))
+}
+function signatureOf(o){return JSON.stringify([o.r,ko,o.original?.tk,o.original?.th,o.tk,o.th])}
+function editedChoice(o){
+ return o.mode==='list'&&o.original&&(o.original.tk!==o.tk||o.original.th!==o.th)
+}
+const checkEdit='목록에서 선택한 호칭과 다릅니다. 수정한 내용을 확인해 주세요.'
+function askEdit(o,callback){
+ const label=v=>v.tk+(v.th?' ('+v.th+')':'')
+ $('diffBefore').textContent='목록에서 선택한 호칭 · '+label(o.original)
+ $('diffAfter').textContent='수정한 호칭 · '+label(o)
+ $('acceptEdit').onclick=()=>{o.accepted=signatureOf(o);$('difference').close();callback()}
+ $('difference').showModal()
 }
 function problem(o){
  const error=titleError(o)
@@ -284,21 +332,30 @@ function problem(o){
  if(o.r%2&&!ko&&!/^[一-鿿]{2,8}氏$/.test(o.h))return '본관과 성씨 한자를 확인해 주세요.'
  if(needsCheck(o)&&Object.entries(namesMap).some(([k,v])=>k!==o.k&&v+'氏'===o.h&&auto(o.k)&&auto(o.k)!==o.h))return '다른 본관·성씨의 한자입니다. 한글 입력과 추천 한자를 확인해 주세요.'
  if(needsCheck(o)&&!o.verified)return '직접 입력한 본관 한자를 확인해 주세요.'
+ if(o.job&&o.mode==='choose')return '한글 직접 입력 또는 목록에서 선택을 눌러 주세요.'
+ if(o.job&&o.mode==='list'&&!o.original)return '목록에서 호칭이나 직위를 골라 주세요.'
  if(o.job&&!/^[가-힣]{1,10}$/.test(o.tk||''))return '직위를 한글로 입력해 주세요.'
  if(o.job&&!ko&&o.th){
  let expected=optionsFor(o.r,o.tk).map(([h])=>h)
  if(!expected.length&&jobs[o.tk])expected=[jobs[o.tk]]
- if(expected.length&&!expected.includes(normalizeTitle(o.th)))return '직위의 한글과 한자가 다릅니다. 목록에서 다시 선택해 주세요.'
+ if(!editedChoice(o)&&expected.length&&!expected.includes(normalizeTitle(o.th)))return '한글과 한자 호칭이 서로 맞는지 확인해 주세요.'
  }
 
  if(o.job&&!ko&&alternatives[o.tk]&&!o.th)return '직위의 뜻을 선택해 주세요.'
  if(o.job&&!(ko?/^[가-힣]+$/.test(o.tk):/^[一-鿿]+$/.test(o.th)))return (ko?'한글':'한자')+' 직위를 입력해 주세요.'
+ if(editedChoice(o)&&o.accepted!==signatureOf(o))return checkEdit
  return ''
 }
 $('restoreHan').onclick=()=>{$('han').value=auto(norm($('clan').value));sync()}
-$('entry').oninput=e=>{if(e.target.id==='verified')people[idx].verified=e.target.checked;if(e.target.id==='clan')$('han').value=auto(norm(e.target.value));if(e.target.id==='titleK')$('titleH').value=suggestTitle(+$('rel').value,e.target.value);sync()}
+$('entry').oninput=e=>{if(e.target.id==='verified')people[idx].verified=e.target.checked;if(e.target.id==='clan')$('han').value=auto(norm(e.target.value));if(e.target.id==='titleK'){
+ const t=clean(e.target.value),old=people[idx].original
+ const prefix=old&&t.endsWith(old.tk)?t.slice(0,-old.tk.length):''
+ const extra={전:'前',명예:'名譽',초대:'初代',수석:'首席',부:'副',대리:'代理'}[prefix]
+ $('titleH').value=old&&t===old.tk?old.th:suggestTitle(+$('rel').value,t)||(extra&&old.th?extra+old.th:'')
+ }
+ sync()}
 $('entry').onchange=e=>{if(e.target.tagName==='SELECT')sync()}
-$('entry').onsubmit=e=>{e.preventDefault();sync();let error=problem(people[idx]);if(error){notifyMissing(idx,error);return}if(idx===n-1||editing)finish();else openOne(idx+1)}
+$('entry').onsubmit=e=>{e.preventDefault();sync();let error=problem(people[idx]);if(error===checkEdit)return askEdit(people[idx],()=>$('entry').requestSubmit());if(error){notifyMissing(idx,error);return}if(idx===n-1||editing)finish();else openOne(idx+1)}
 function back(){if(idx)openOne(idx-1);else page(0)}
 function notes(list){
  let notes=[]
@@ -350,7 +407,7 @@ function finish(){
  let i=people.findIndex(o=>!o.seen||problem(o))
  if(i!==-1){
  let reason=problem(people[i])||'제주와의 관계와 호칭을 확인해 주세요.'
- openOne(i);notifyMissing(i,reason);return
+ openOne(i);if(reason===checkEdit)return askEdit(people[i],finish);notifyMissing(i,reason);return
  }
  if(!manual)sortPeople();showOrder();page(2);draw()
 }
